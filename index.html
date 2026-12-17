@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NUBIA — Sohiel Island, Aswan</title>
+
+  <!-- model-viewer web component -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+
+  <!-- Fonts matching the brief: rough hand-drawn display + clean geometric grotesk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Space+Grotesk:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #EFEBE4;
+      --ink: #1D1E1C;
+      --orange: #F15D2E;
+      --cyan: #0086B5;
+      --green: #44B65B;
+      --yellow: #F4DF4E;
+      --pink: #EE6C9C;
+      --teal: #12A89D;
+      --kraft: #B69B74;
+      --grey: #8A8D8F;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Risograph paper grain overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Background collage shapes with bleed on all four edges */
+    .collage-bg {
+      position: fixed;
+      inset: -6vw;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .shape {
+      position: absolute;
+      mix-blend-mode: multiply;
+      filter: contrast(1.08);
+    }
+    .blob-orange {
+      width: 48vw; height: 42vw;
+      background: radial-gradient(circle at 35% 35%, var(--orange), rgba(241,93,46,0.55));
+      border-radius: 58% 42% 63% 37% / 44% 55% 45% 56%;
+      top: 12%; left: -8%;
+    }
+    .blob-cyan {
+      width: 44vw; height: 38vw;
+      background: radial-gradient(circle at 60% 40%, var(--cyan), rgba(0,134,181,0.45));
+      border-radius: 40% 60% 48% 52% / 55% 38% 62% 45%;
+      bottom: -8%; left: 10%;
+    }
+    .blob-yellow {
+      width: 36vw; height: 36vw;
+      background: radial-gradient(circle at 50% 50%, var(--yellow), rgba(244,223,78,0.6));
+      border-radius: 62% 38% 45% 55% / 40% 60% 40% 60%;
+      top: -6%; right: 8%;
+    }
+    .blob-green {
+      width: 28vw; height: 34vw;
+      background: repeating-radial-gradient(circle, var(--green) 0 2px, transparent 2px 6px);
+      border-radius: 52% 48% 35% 65% / 58% 42% 58% 42%;
+      bottom: 6%; left: 26%;
+      opacity: 0.85;
+    }
+    .blob-pink {
+      width: 30vw; height: 28vw;
+      background: radial-gradient(circle, var(--pink), rgba(238,108,156,0.45));
+      border-radius: 45% 55% 60% 40% / 50% 40% 60% 50%;
+      top: 22%; right: -6%;
+    }
+    .wire-star {
+      position: absolute;
+      width: 18vw; height: 18vw;
+      opacity: 0.7;
+      mix-blend-mode: multiply;
+    }
+
+    /* Main asymmetrical S-curve canvas */
+    .canvas {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 4vw 5vw 6vw;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 2.5vw 1.5vw;
+      align-items: start;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-weight: 500;
+      display: inline-block;
+      background: var(--bg);
+      padding: 2px 6px;
+      margin-bottom: 0.6rem;
+      border: 1px solid var(--ink);
+    }
+
+    .copy {
+      font-size: 0.78rem;
+      line-height: 1.28;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 300;
+      background: rgba(239, 235, 228, 0.86);
+      padding: 12px 14px;
+      backdrop-filter: blur(2px);
+    }
+
+    /* Section 1: Title — Top Left angled block */
+    #title {
+      grid-column: 1 / span 6;
+      transform: rotate(-4.5deg);
+      transform-origin: left top;
+      z-index: 3;
+      margin-top: 1vw;
+    }
+
+    /* Section 2: The Place — Upper Right pocket */
+    #the-place {
+      grid-column: 8 / span 5;
+      margin-top: 2vw;
+      transform: rotate(1.5deg);
+    }
+
+    /* Section 3: The Verb — Rotated 90° clockwise along middle left */
+    #the-verb {
+      grid-column: 1 / span 2;
+      grid-row: 2 / span 2;
+      align-self: center;
+      display: flex;
+      justify-content: center;
+      z-index: 4;
+    }
+    #the-verb .vertical-wrap {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      background: var(--bg);
+      padding: 16px 8px;
+      border-left: 3px solid var(--ink);
+    }
+
+    /* 3D Model Viewer Stage — Central Anchor */
+    #model-stage {
+      grid-column: 3 / span 9;
+      position: relative;
+      background: rgba(239, 235, 228, 0.72);
+      border: 2px solid var(--ink);
+      box-shadow: 10px 10px 0 var(--orange);
+      z-index: 2;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 58vh;
+      min-height: 420px;
+      background: transparent;
+      --poster-color: transparent;
+    }
+
+    /* Dimension Hotspots on the model */
+    .dim-dot {
+      display: block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--yellow);
+      pointer-events: none;
+    }
+    .dim-tag {
+      background: var(--ink);
+      color: var(--bg);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      white-space: nowrap;
+      pointer-events: none;
+      transform: translate(-50%, -130%);
+    }
+
+    /* AR Button */
+    .ar-btn {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: var(--ink);
+      color: var(--bg);
+      border: 2px solid var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 10px 16px;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 var(--cyan);
+      transition: transform 0.15s ease;
+    }
+    .ar-btn:hover { transform: translate(-2px, -2px); }
+
+    .dims-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 10px 14px;
+      border-top: 2px solid var(--ink);
+      background: var(--bg);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Section 4: The Form — Lower Center flush-left */
+    #the-form {
+      grid-column: 3 / span 5;
+      margin-top: 2vw;
+    }
+
+    /* Section 5: Images — Overlapping collage strip */
+    #images {
+      grid-column: 2 / span 10;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 2vw;
+      align-items: center;
+      margin-top: 2vw;
+    }
+    .img-frame {
+      position: relative;
+      border: 2px solid var(--ink);
+      background: var(--bg);
+      padding: 8px;
+      box-shadow: -8px 8px 0 var(--teal);
+    }
+    .img-frame.poster {
+      transform: rotate(2.5deg);
+      box-shadow: 8px 8px 0 var(--pink);
+    }
+    .img-frame img {
+      width: 100%;
+      display: block;
+      filter: contrast(1.05) saturate(1.08);
+    }
+
+    /* Section 6: Codex */
+    #codex {
+      grid-column: 1 / span 6;
+      margin-top: 3vw;
+    }
+
+    /* Bottom-Right Display Headline (Staggered, stepped, rough ink feel) */
+    .display-hero {
+      grid-column: 7 / span 6;
+      justify-self: end;
+      text-align: right;
+      align-self: end;
+      margin-top: 3vw;
+      user-select: none;
+    }
+    .display-hero h1 {
+      font-family: 'Permanent Marker', 'Space Grotesk', sans-serif;
+      font-size: clamp(4.2rem, 11vw, 9.5rem);
+      font-weight: 400;
+      line-height: 0.85;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      text-shadow: 4px 4px 0 var(--pink), -2px -2px 0 var(--orange);
+      display: inline-flex;
+      gap: 0.04em;
+    }
+    .display-hero h1 span:nth-child(1) { transform: translateY(-6px) rotate(-4deg); }
+    .display-hero h1 span:nth-child(2) { transform: translateY(8px) rotate(3deg); font-size: 0.92em; }
+    .display-hero h1 span:nth-child(3) { transform: translateY(-10px) rotate(-2deg); }
+    .display-hero h1 span:nth-child(4) { transform: translateY(4px) rotate(4deg); font-size: 0.88em; }
+    .display-hero h1 span:nth-child(5) { transform: translateY(-4px) rotate(-3deg); }
+
+    @media (max-width: 860px) {
+      .canvas { grid-template-columns: 1fr; padding: 6vw 5vw; }
+      #title, #the-place, #the-verb, #model-stage, #the-form, #images, #codex, .display-hero {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        transform: none;
+      }
+      #the-verb .vertical-wrap { writing-mode: horizontal-tb; transform: none; }
+      #images { grid-template-columns: 1fr; }
+      .display-hero { justify-self: start; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Layered Risograph background collage -->
+  <div class="collage-bg" aria-hidden="true">
+    <div class="shape blob-orange"></div>
+    <div class="shape blob-cyan"></div>
+    <div class="shape blob-yellow"></div>
+    <div class="shape blob-green"></div>
+    <div class="shape blob-pink"></div>
+
+    <!-- Sharp geometric burst vector -->
+    <svg class="wire-star" style="top:6%; right:20%;" viewBox="0 0 200 200">
+      <polygon points="100,10 116,74 180,50 132,96 190,130 124,126 140,190 96,138 50,186 72,122 10,110 70,84 36,26 88,68" fill="none" stroke="#1D1E1C" stroke-width="2" />
+    </svg>
+
+    <!-- Repeating zigzag line -->
+    <svg style="position:absolute; top:38%; right:2%; width:90px; opacity:0.85; mix-blend-mode:multiply;" viewBox="0 0 60 220">
+      <polyline points="10,10 50,30 10,50 50,70 10,90 50,110 10,130 50,150 10,170 50,190 10,210" fill="none" stroke="#1D1E1C" stroke-width="5" stroke-linejoin="miter" />
+    </svg>
+  </div>
+
+  <main class="canvas">
+
+    <!-- 1. TITLE -->
+    <section id="title" class="copy">
+      <span class="sec-label">01 / Title</span>
+      <div id="text-title">
+        <strong>KI IN DER ARCHITEKTUR</strong><br />
+        HOCHSCHULE ANHALT, WS 26/27<br />
+        ISLAM OSMAN — NUBIA
+      </div>
+    </section>
+
+    <!-- 2. THE PLACE -->
+    <section id="the-place" class="copy">
+      <span class="sec-label">02 / The Place</span>
+      <div id="text-place">
+        SOHIEL ISLAND, ASWAN — ALONG THE GRANITE BANKS OF THE NILE.
+      </div>
+    </section>
+
+    <!-- 3. THE VERB (Vertical 90° clockwise) -->
+    <section id="the-verb">
+      <div class="vertical-wrap">
+        <strong id="text-verb">REMEMBER, REST &amp; RELISH</strong>
+      </div>
+    </section>
+
+    <!-- 3D MODEL-VIEWER + AR + DIMENSIONS -->
+    <section id="model-stage">
+      <model-viewer
+        src="model.glb"
+        alt="Nubia 3D architectural model in real scale"
+        camera-controls
+        touch-action="pan-y"
+        auto-rotate
+        shadow-intensity="1"
+        exposure="1"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-scale="fixed"
+      >
+        <!-- Real-size dimension hotspots derived from model.glb bounding box -->
+        <button slot="hotspot-height" class="dim-dot" data-position="0.465 0.326 0" data-normal="1 0 0">
+          <div class="dim-tag">H: 0.651 m</div>
+        </button>
+        <button slot="hotspot-width" class="dim-dot" data-position="0 0.02 0.33" data-normal="0 0 1">
+          <div class="dim-tag">W: 0.935 m</div>
+        </button>
+        <button slot="hotspot-depth" class="dim-dot" data-position="-0.47 0.02 0" data-normal="-1 0 0">
+          <div class="dim-tag">D: 0.657 m</div>
+        </button>
+
+        <button slot="ar-button" class="ar-btn">View in your space (1:1 AR)</button>
+      </model-viewer>
+
+      <div class="dims-bar">
+        <span><strong>Height:</strong> 0.651 m</span>
+        <span><strong>Width:</strong> 0.935 m</span>
+        <span><strong>Depth:</strong> 0.657 m</span>
+        <span><strong>AR Scale:</strong> Fixed 1:1 (real size)</span>
+      </div>
+    </section>
+
+    <!-- 4. THE FORM -->
+    <section id="the-form" class="copy">
+      <span class="sec-label">04 / The Form</span>
+      <div id="text-form">
+        A 3D-PRINTED EARTHEN VAULT WITH A PERFORATED LATTICE SCREEN, FRAMING SHADE, SEATING, AND THE RIVER.
+      </div>
+    </section>
+
+    <!-- 5. IMAGES -->
+    <section id="images">
+      <figure class="img-frame">
+        <span class="sec-label">05 / Images — Site Render</span>
+        <img src="Gemini_Generated_Image_uj2htuj2htuj2htu.jpg" alt="Nubia pavilion render on Sohiel Island, Aswan" />
+      </figure>
+      <figure class="img-frame poster">
+        <span class="sec-label">05 / Images — Risograph Poster</span>
+        <img src="Risograph_collage_poster_design_…_e35f01e3.jpg" alt="Nubia experimental risograph collage poster" />
+      </figure>
+    </section>
+
+    <!-- 6. CODEX -->
+    <section id="codex" class="copy">
+      <span class="sec-label">06 / Codex</span>
+      <div id="text-codex">
+        LOADING TEXTS.MD...
+      </div>
+    </section>
+
+    <!-- Display Headline (Bottom Right) -->
+    <header class="display-hero" aria-label="NUBIA">
+      <h1>
+        <span>N</span><span>U</span><span>B</span><span>I</span><span>A</span>
+      </h1>
+    </header>
+
+  </main>
+
+  <!-- Automatically pulls sections from texts.md when hosted or served locally -->
+  <script>
+    fetch('texts.md')
+      .then(r => r.ok ? r.text() : Promise.reject())
+      .then(md => {
+        const sections = {};
+        let current = 'codex';
+        md.split(/\r?\n/).forEach(line => {
+          const h = line.match(/^#+\s*(.+)$/);
+          if (h) {
+            current = h[1].trim().toLowerCase();
+            sections[current] = [];
+          } else if (line.trim()) {
+            (sections[current] ||= []).push(line.trim());
+          }
+        });
+        const set = (id, key) => {
+          const match = Object.keys(sections).find(k => k.includes(key));
+          if (match && sections[match].length) {
+            document.getElementById(id).innerHTML = sections[match].join('<br />');
+          }
+        };
+        set('text-title', 'title');
+        set('text-place', 'place');
+        set('text-verb', 'verb');
+        set('text-form', 'form');
+        set('text-codex', 'codex');
+      })
+      .catch(() => {
+        document.getElementById('text-codex').textContent =
+          'ADD TEXTS.MD TO THIS FOLDER (AND SERVE VIA GITHUB PAGES OR LOCAL SERVER) TO AUTO-POPULATE THE CODEX.';
+      });
+  </script>
+</body>
+</html>
